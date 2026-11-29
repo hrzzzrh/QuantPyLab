@@ -19,6 +19,16 @@ DATASET_PATTERNS = {
     "fin_income_statement": "financial_statements/type=income/*/*.parquet",
     "fin_cashflow_statement": "financial_statements/type=cashflow/*/*.parquet",
     "fin_indicator": "indicators/*/*.parquet",
+    "index_valuation": "index_valuation/*/*.parquet",
+    "index_valuation_csindex": "index_valuation_csindex/*/*.parquet",
+    "market_valuation": "market_valuation/*/*.parquet",
+    "dividend_yield": "dividend_yield/*/*.parquet",
+    "market_bottom": "market_bottom/*/*.parquet",
+    "market_sentiment": "market_sentiment/*/*.parquet",
+    "market_activity_snapshot": "market_activity_snapshot/*/*.parquet",
+    "margin_trading": "margin_trading/*/*.parquet",
+    "macro_indicator": "macro_indicator/*/*.parquet",
+    "fund_position": "fund_position/*/*.parquet",
 }
 
 SCHEMA_DIR = Path(__file__).parent / "views" / "schemas"

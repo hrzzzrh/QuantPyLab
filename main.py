@@ -1908,6 +1908,108 @@ def list_registered_backtest_strategies():
         print(f"  参数: {metadata.parameter_summary}")
 
 
+# --- 市场指标同步 ---
+
+
+def _parse_sync_start_date(value: str | None) -> date | None:
+    """解析命令行 ``--start-date``（YYYYMMDD 或 YYYY-MM-DD）。"""
+    if not value:
+        return None
+    try:
+        return datetime.strptime(value.replace("-", ""), "%Y%m%d").date()
+    except ValueError as exc:
+        raise ValueError(
+            f"--start-date 格式非法: {value!r}，应为 YYYYMMDD 或 YYYY-MM-DD"
+        ) from exc
+
+
+def _report_indicator_failures(title: str, failures: list[tuple[str, str]]) -> None:
+    if not failures:
+        logger.info(f"{title}: 全部成功")
+        return
+    logger.warning(f"{title}: 失败 {len(failures)} 项")
+    for key, reason in failures:
+        logger.warning(f"  - {key}: {reason}")
+
+
+def sync_index_valuation(
+    source: str = "both",
+    index_codes: list[str] | None = None,
+    start_date: str | None = None,
+    force_all: bool = False,
+) -> int:
+    """同步规模指数估值（乐咕月频 + 中证日频）。返回失败数。"""
+    from data_ingestion.collectors.index_valuation_collector import (
+        IndexValuationCollector,
+    )
+    from storage.database.sync_status import (
+        DATASET_INDEX_VALUATION,
+        record_sync_success,
+    )
+
+    parsed_start = _parse_sync_start_date(start_date)
+    if force_all and parsed_start is not None:
+        raise ValueError("--force-all 与 --start-date 不能同时使用")
+
+    collector = IndexValuationCollector()
+    failures: list[tuple[str, str]] = []
+    success = 0
+
+    if source in {"csindex", "both"}:
+        ok, failed = collector.collect_csindex(
+            index_codes=index_codes, start_date=parsed_start, force_all=force_all
+        )
+        success += ok
+        failures += [(f"csindex/{c}", r) for c, r in failed]
+    if source in {"legulegu", "both"}:
+        ok, failed = collector.collect_legulegu(
+            index_codes=index_codes,
+            force_all=force_all,
+            start_date=parsed_start,
+        )
+        success += ok
+        failures += [(f"legulegu/{c}", r) for c, r in failed]
+
+    if failures:
+        logger.warning("指数估值同步存在失败，不记录同步成功状态")
+    elif success:
+        record_sync_success(DATASET_INDEX_VALUATION, "ALL", date.today())
+    _report_indicator_failures("指数估值同步", failures)
+    logger.info(f"指数估值同步完成: 成功 {success} 条, 失败 {len(failures)} 条")
+    return len(failures)
+
+
+def sync_market_indicators(
+    groups: list[str] | None = None,
+    force_all: bool = False,
+    start_date: str | None = None,
+) -> int:
+    """同步市场指标（T2—T5、T7、T8）。返回失败数。"""
+    from data_ingestion.collectors.market_indicator_collector import (
+        MarketIndicatorCollector,
+    )
+    from storage.database.sync_status import (
+        DATASET_MARKET_INDICATORS,
+        record_sync_success,
+    )
+
+    parsed_start = _parse_sync_start_date(start_date)
+    if force_all and parsed_start is not None:
+        raise ValueError("--force-all 与 --start-date 不能同时使用")
+
+    collector = MarketIndicatorCollector()
+    success, failures = collector.collect(
+        groups=groups, force_all=force_all, start_date=parsed_start
+    )
+    if failures:
+        logger.warning("市场指标同步存在失败，不记录同步成功状态")
+    elif success:
+        record_sync_success(DATASET_MARKET_INDICATORS, "ALL", date.today())
+    _report_indicator_failures("市场指标同步", failures)
+    logger.info(f"市场指标同步完成: 成功 {success} 组, 失败 {len(failures)} 条")
+    return len(failures)
+
+
 # --- CLI 定义 ---
 
 
@@ -1985,6 +2087,61 @@ def main():
         "--start-date", type=str, help="手动指定起始日期 (YYYYMMDD)"
     )
     etf_kline_p.add_argument("--force-all", action="store_true", help="扫描所有活跃ETF")
+
+    # 9.1 sync-index-valuation
+    index_valuation_p = subparsers.add_parser(
+        "sync-index-valuation", help="同步规模指数估值 (乐咕月频 + 中证日频)"
+    )
+    index_valuation_p.add_argument(
+        "--source",
+        choices=("legulegu", "csindex", "both"),
+        default="both",
+        help="取数通道 (默认 both)",
+    )
+    index_valuation_p.add_argument(
+        "--index-code",
+        action="append",
+        dest="index_codes",
+        help="指定指数代码, 可重复 (缺省全部 15 个规模指数)",
+    )
+    index_valuation_p.add_argument(
+        "--start-date", type=str, help="手动指定起始日期 (YYYYMMDD)"
+    )
+    index_valuation_p.add_argument(
+        "--force-all",
+        action="store_true",
+        help="整段重抓并覆盖分区（与 --start-date 互斥）",
+    )
+
+    # 9.2 sync-market-indicators
+    market_indicator_p = subparsers.add_parser(
+        "sync-market-indicators",
+        help="同步市场指标 (估值温度/股息/底部/情绪/赚钱效应/两融/宏观/基金仓位)",
+    )
+    market_indicator_p.add_argument(
+        "--group",
+        action="append",
+        dest="groups",
+        choices=(
+            "valuation",
+            "dividend",
+            "bottom",
+            "sentiment",
+            "activity",
+            "margin",
+            "macro",
+            "fund",
+        ),
+        help="按分组同步, 可重复 (缺省全部 8 组)",
+    )
+    market_indicator_p.add_argument(
+        "--start-date", type=str, help="手动指定起始日期 (YYYYMMDD)"
+    )
+    market_indicator_p.add_argument(
+        "--force-all",
+        action="store_true",
+        help="整段重抓并覆盖分区（与 --start-date 互斥；activity 分组忽略）",
+    )
 
     # 10. sync-all
     all_p = subparsers.add_parser(
@@ -2354,6 +2511,31 @@ def main():
         sync_etf_kline(
             symbol=args.symbol, force_all=args.force_all, start_date=args.start_date
         )
+    elif args.command == "sync-index-valuation":
+        try:
+            failed = sync_index_valuation(
+                source=args.source,
+                index_codes=args.index_codes,
+                start_date=args.start_date,
+                force_all=args.force_all,
+            )
+        except Exception:
+            logger.exception("指数估值同步异常退出")
+            sys.exit(1)
+        if failed:
+            sys.exit(1)
+    elif args.command == "sync-market-indicators":
+        try:
+            failed = sync_market_indicators(
+                groups=args.groups,
+                force_all=args.force_all,
+                start_date=args.start_date,
+            )
+        except Exception:
+            logger.exception("市场指标同步异常退出")
+            sys.exit(1)
+        if failed:
+            sys.exit(1)
     elif args.command == "sync-all":
         try:
             status = sync_all_data_flow(symbol=args.symbol, force_all=args.force_all)

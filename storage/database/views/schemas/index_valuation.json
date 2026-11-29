@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "built_at": "2026-11-25T13:28:48",
+  "column_count": 14,
+  "columns": {
+    "lyr_pe_median": "DOUBLE",
+    "date": "DATE",
+    "updated_at": "TIMESTAMP",
+    "pb_median": "DOUBLE",
+    "ttm_pe_median": "DOUBLE",
+    "ttm_pe": "DOUBLE",
+    "source": "VARCHAR",
+    "lyr_pe": "DOUBLE",
+    "pb": "DOUBLE",
+    "pb_equal": "DOUBLE",
+    "close": "DOUBLE",
+    "index_code": "VARCHAR",
+    "ttm_pe_equal": "DOUBLE",
+    "lyr_pe_equal": "DOUBLE"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "built_at": "2026-11-25T13:28:50",
+  "column_count": 10,
+  "columns": {
+    "country": "VARCHAR",
+    "date": "DATE",
+    "m1_minus_ppi": "DOUBLE",
+    "source": "VARCHAR",
+    "gdp": "DOUBLE",
+    "m2": "DOUBLE",
+    "updated_at": "TIMESTAMP",
+    "m2_to_gdp": "DOUBLE",
+    "ppi_yoy": "DOUBLE",
+    "m1_yoy": "DOUBLE"
+  }
+}

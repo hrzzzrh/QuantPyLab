@@ -97,6 +97,52 @@ uv run main.py rollback-kline-promotion --run-id PROMOTION_RUN_ID
 promotion 使用 `data/warehouse/.locks/daily-kline-write.lock` 与日常 K 线写入互斥。backup 在全量验收和观察期结束前不自动删除。
 promotion run 的 `state/symbol=XXXXXX.json` 是逐股票崩溃恢复 journal，正常完成或失败 checkpoint 后会合并回 `manifest.csv`；成功回滚会清理对应 `rollback-temp`，backup 仍保留。
 
+### 3.2.3 市场指标同步 (`sync-index-valuation` / `sync-market-indicators`)
+
+把规模指数估值与市场温度/情绪/两融/宏观/基金仓位写入数据湖。两个命令都先拉取接口可得的历史，再在本地按日期合并（两融按本地 `MAX(date)` 增量）；月频序列按自然月去重，同一月份只保留最新一行。日频序列日常约 30 次请求，不会触发站点限流。
+
+```bash
+# 指数估值：15 个规模指数，乐咕月频 + 中证官方日频两条口径都写
+uv run main.py sync-index-valuation
+
+# 只要中证官方日频（滚动市盈率自 2011-06-28 起有值）
+uv run main.py sync-index-valuation --source csindex
+
+# 指定指数（可重复）
+uv run main.py sync-index-valuation --index-code 000300.SH --index-code 000905.SH
+
+# 市场指标：8 组全跑
+uv run main.py sync-market-indicators
+
+# 只跑两融（交易所披露值经 akshare/金十转载，2010-03 起，不依赖乐咕）
+uv run main.py sync-market-indicators --group margin
+
+# 指定分组 + 整段重抓
+uv run main.py sync-market-indicators --group bottom --group sentiment --force-all
+```
+
+| 子命令 | 说明 | 增量逻辑 | 特有参数 |
+| :--- | :--- | :--- | :--- |
+| `sync-index-valuation` | 同步规模指数估值 | **全量拉取 + 本地按日期合并**；月频乐咕按自然月去重；`--force-all` 覆盖分区 | `--source legulegu\|csindex\|both`(默认 both)、`--index-code`(可重复)、`--start-date`、`--force-all` |
+| `sync-market-indicators` | 同步市场指标（估值温度/股息/底部风险/情绪拥挤/赚钱效应/两融/宏观/基金仓位） | **全量拉取 + 本地按日期合并**；月频/年频按自然月/年去重；两融按本地 `MAX(date)` 增量；`--force-all` 覆盖分区 | `--group`(可重复, 缺省全部 8 组)、`--start-date`、`--force-all` |
+
+`--force-all` 与 `--start-date` **互斥**：同时传入会直接报错退出，避免把分区截断到起始日之后。`--group activity`（逐日累积的赚钱效应快照）会忽略 `--force-all`，始终与本地历史合并，防止覆盖不可恢复的快照历史。
+
+`--group` 与数据集的对应关系：
+
+| 分组 | 视图 | 内容 | 数据源 |
+| :--- | :--- | :--- | :--- |
+| `valuation` | `market_valuation` | 上证/深证/创业板/科创板 PE·PB、全A 等权与中位数 PE·PB（含分位） | 乐咕 |
+| `dividend` | `dividend_yield` | A股股息率（日频）、恒生指数股息率（月频） | 乐咕 |
+| `bottom` | `market_bottom` | 股债利差、巴菲特指标、市值/存款比、风险溢价×4、300ETF占比、破净率 | 乐咕 |
+| `sentiment` | `market_sentiment` | 大盘/深市/创业板拥挤度、换手率、涨停统计、创新高低、KDJ、小市值因子 | 乐咕 |
+| `activity` | `market_activity_snapshot` | 赚钱效应（仅当日快照，逐日累积） | 乐咕 |
+| `margin` | `margin_trading` | 上交所/深交所融资融券 | **交易所披露值（经 akshare/金十转载）** |
+| `macro` | `macro_indicator` | M1-PPI 剪刀差、M2/GDP | 乐咕 |
+| `fund` | `fund_position` | 股票型、灵活配置型基金仓位 | 乐咕 |
+
+**限流约束（重要）**：乐咕对高频访问敏感，实测约 250 次请求后整个 IP 会被网关返回 504（站点本身可用）。因此乐咕通道（直连 API + akshare 乐咕封装）统一串行并共享 2 秒节流，直连通道对 429/502/503/504 做 10s→30s→60s 退避重试；`--source csindex` 与 `--group margin` 走官方/第三方聚合源，不受该限制。不要并发调用本命令。
+
 ### 2.3 开发工具命令
 | 子命令 | 说明 | 参数 |
 | :--- | :--- | :--- |

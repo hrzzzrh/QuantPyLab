@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "built_at": "2026-11-25T13:28:49",
+  "column_count": 22,
+  "columns": {
+    "below_net_asset": "BIGINT",
+    "date": "DATE",
+    "lower": "DOUBLE",
+    "etf_nav_mv": "DOUBLE",
+    "ratio": "DOUBLE",
+    "risk_premium": "DOUBLE",
+    "total_market_cap": "DOUBLE",
+    "updated_at": "TIMESTAMP",
+    "mid": "DOUBLE",
+    "spread_ma": "DOUBLE",
+    "below_net_asset_ratio": "DOUBLE",
+    "spread": "DOUBLE",
+    "market_cap_to_gdp": "DOUBLE",
+    "float_mv": "DOUBLE",
+    "upper": "DOUBLE",
+    "close": "DOUBLE",
+    "free_float_mv": "DOUBLE",
+    "hs300_close": "DOUBLE",
+    "total_company": "BIGINT",
+    "total_mv": "DOUBLE",
+    "source": "VARCHAR",
+    "gdp": "DOUBLE"
+  }
+}

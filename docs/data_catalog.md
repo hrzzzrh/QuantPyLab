@@ -21,6 +21,16 @@ title DuckDB View Dependencies
 [holder_number]
 [industry_classification_sw]
 [v_daily_valuation]
+[index_valuation]
+[index_valuation_csindex]
+[market_valuation]
+[dividend_yield]
+[market_bottom]
+[market_sentiment]
+[market_activity_snapshot]
+[margin_trading]
+[macro_indicator]
+[fund_position]
 [daily_kline] --> [v_daily_valuation]
 [share_capital] --> [v_daily_valuation]
 [fin_ttm] --> [v_daily_valuation]
@@ -46,6 +56,10 @@ title DuckDB View Dependencies
 
 ### 分析视图 (Analytical Views)
 - **[估值分析视图 (v_daily_valuation)](catalog/analysis/valuation_views.md)**: 整合了价格、复权因子、股本、TTM 财务数据，提供无穿越的实时估值指标。
+
+### 市场指标 (Market Indicators)
+- **[指数估值 (index_valuation / index_valuation_csindex)](catalog/market/index_valuation.md)**: 规模指数 PE/PB，乐咕月频（2005 起）与中证官方日频（滚动 PE 自 2011-06 起）两套口径并存。
+- **[市场温度与情绪 (market_valuation / dividend_yield / market_bottom / market_sentiment / market_activity_snapshot / margin_trading / macro_indicator / fund_position)](catalog/market/market_indicators.md)**: 全市场估值温度、股息率、底部风险、情绪拥挤度、赚钱效应快照、沪深两融、M1-PPI 与 M2/GDP、基金仓位。
 
 ## 3. 计算规范
 - 所有金额单位如无特殊说明，均为 **元 (CNY)**。

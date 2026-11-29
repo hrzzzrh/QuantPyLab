@@ -15,6 +15,8 @@ DATASET_FINANCIAL_OFFICIAL_PENDING = "financial_official_pending"
 DATASET_FINANCIAL_TTM_PENDING = "financial_ttm_pending"
 DATASET_FINANCIAL_DATE_RECONCILIATION_PENDING = "financial_date_reconciliation_pending"
 DATASET_SYNC_ALL = "sync_all"
+DATASET_INDEX_VALUATION = "index_valuation"
+DATASET_MARKET_INDICATORS = "market_indicators"
 # sync-all 全流程记录为单条记录, symbol 固定占位符
 SYMBOL_SYNC_ALL = "ALL"
 

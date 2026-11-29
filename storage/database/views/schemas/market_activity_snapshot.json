@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "built_at": "2026-11-25T13:28:49",
+  "column_count": 15,
+  "columns": {
+    "up_count": "DOUBLE",
+    "st_limit_up_count": "DOUBLE",
+    "date": "DATE",
+    "real_limit_down_count": "DOUBLE",
+    "suspended_count": "DOUBLE",
+    "limit_up_count": "DOUBLE",
+    "activity": "VARCHAR",
+    "real_limit_up_count": "DOUBLE",
+    "snapshot_time": "TIMESTAMP",
+    "limit_down_count": "DOUBLE",
+    "source": "VARCHAR",
+    "updated_at": "TIMESTAMP",
+    "down_count": "DOUBLE",
+    "flat_count": "DOUBLE",
+    "st_limit_down_count": "DOUBLE"
+  }
+}

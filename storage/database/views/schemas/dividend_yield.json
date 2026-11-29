@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "built_at": "2026-11-25T13:28:48",
+  "column_count": 5,
+  "columns": {
+    "series": "VARCHAR",
+    "date": "DATE",
+    "dividend_yield": "DOUBLE",
+    "source": "VARCHAR",
+    "updated_at": "TIMESTAMP"
+  }
+}
